@@ -40,6 +40,8 @@ export type DishRow = {
   is_available: boolean;
   is_daily_special: boolean | null;
   image_url: string | null;
+  /** Miniatura 160x160 (WebP) servita dall'API; null se assente. */
+  image_thumb_url?: string | null;
   dish_tags?: DishTagJoinRow[] | null;
   dish_allergens?: DishAllergenJoinRow[] | null;
 };
@@ -55,6 +57,7 @@ type ApiTag = TagRow;
 type ApiAllergen = AllergenRow;
 type ApiDish = Omit<DishRow, "dish_tags" | "dish_allergens" | "price_eur"> & {
   price_eur: string | number | null;
+  image_thumb_url?: string | null;
   tags: ApiTag[];
   allergens: ApiAllergen[];
 };
@@ -83,14 +86,14 @@ export const getMenuData = unstable_cache(
         position: d.position,
         is_available: true,
         is_daily_special: d.is_daily_special,
-        // Images are temporarily unavailable due to Supabase Storage 402.
-        // Avoid using the blocked URLs until the files are migrated.
-        image_url: d.image_url?.includes(".supabase.co/storage/v1/") ? null : d.image_url,
+        // Foto WebP servite da api-pizzeria.lariosystems.it/media (full + thumb)
+        image_url: d.image_url || null,
+        image_thumb_url: d.image_thumb_url || null,
         dish_tags: (d.tags || []).map((tag) => ({ tag })),
         dish_allergens: (d.allergens || []).map((allergen) => ({ allergen })),
       })),
     };
   },
-  ["public-menu-hetzner-v1"],
+  ["public-menu-hetzner-v2"],
   { revalidate: 60 }
 );

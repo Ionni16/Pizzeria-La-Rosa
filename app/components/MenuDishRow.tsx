@@ -86,6 +86,7 @@ export default function MenuDishRow({ lang, dish }: { lang: Lang; dish: DishRow 
           {dish.image_url ? (
             <DishImage
               src={dish.image_url}
+              thumbSrc={dish.image_thumb_url}
               alt={name}
               className="h-12 w-12 rounded-full border border-black/10 object-cover"
             />

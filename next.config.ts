@@ -4,14 +4,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   images: {
-    // Evita /_next/image e carica le foto direttamente da Supabase
+    // Evita /_next/image: le foto sono già WebP ottimizzati e versionati sull'API
     unoptimized: true,
 
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "somnrwbsulrjnfaoimifi.supabase.co",
-        pathname: "/storage/v1/object/public/**",
+        hostname: "api-pizzeria.lariosystems.it",
+        pathname: "/media/**",
       },
     ],
   },

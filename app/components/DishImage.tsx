@@ -5,33 +5,33 @@ import Image from "next/image";
 import ImageModal from "./ImageModal";
 
 type DishImageProps = {
+  /** Foto grande (max 1200px), usata nel modal. */
   src?: string | null;
+  /** Miniatura 160x160 per il medaglione; se manca si usa la foto grande. */
+  thumbSrc?: string | null;
   alt: string;
   className?: string;
 };
 
 function normalizeSrc(src?: string | null) {
   const s = (src ?? "").trim();
-  if (!s) return null;
-
-  try {
-    new URL(s);
-    return s;
-  } catch {
-    return s;
-  }
+  return s || null;
 }
 
-export default function DishImage({ src, alt, className }: DishImageProps) {
-  const normalized = React.useMemo(() => normalizeSrc(src), [src]);
-  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+export default function DishImage({ src, thumbSrc, alt, className }: DishImageProps) {
+  const full = React.useMemo(() => normalizeSrc(src), [src]);
+  const thumb = React.useMemo(() => normalizeSrc(thumbSrc), [thumbSrc]);
+  const [failed, setFailed] = React.useState<Set<string>>(() => new Set());
   const [open, setOpen] = React.useState(false);
 
-  // Nessuna immagine -> non renderizzare nulla
-  if (!normalized) return null;
+  // Medaglione: prima la thumb, se manca o fallisce la foto grande
+  const medallion = [thumb, full].find((s): s is string => !!s && !failed.has(s)) ?? null;
 
-  // Se questo URL ha fallito -> sparisce (niente broken icon, niente placeholder)
-  if (failedSrc === normalized) return null;
+  // Nessuna immagine utilizzabile -> non renderizzare nulla (niente broken icon)
+  if (!medallion) return null;
+
+  const modalSrc = full && !failed.has(full) ? full : medallion;
+  const markFailed = (s: string) => setFailed((prev) => new Set(prev).add(s));
 
   return (
     <>
@@ -52,16 +52,18 @@ export default function DishImage({ src, alt, className }: DishImageProps) {
         ].join(" ")}
       >
         <Image
-          src={normalized}
+          key={medallion}
+          src={medallion}
           alt={alt}
           fill
           sizes="56px"
+          loading="lazy"
           className="object-cover"
-          onError={() => setFailedSrc(normalized)}
+          onError={() => markFailed(medallion)}
         />
       </button>
 
-      <ImageModal open={open} src={normalized} alt={alt} onClose={() => setOpen(false)} />
+      <ImageModal open={open} src={modalSrc} alt={alt} onClose={() => setOpen(false)} />
     </>
   );
 }
