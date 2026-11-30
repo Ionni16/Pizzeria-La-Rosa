@@ -1,6 +1,6 @@
 // app/admin/(protected)/layout.tsx
 import type { ReactNode } from "react";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import DesktopSidebar from "./_components/DesktopSidebar";
 import MobileAdminTopbar from "./_components/MobileAdminTopbar";
 

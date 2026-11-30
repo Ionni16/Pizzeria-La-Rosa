@@ -1,6 +1,6 @@
 // app/admin/(protected)/dishes/[id]/page.tsx
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import DishForm, { DishInitial } from "../_components/DishForm";
 import { updateDishAction } from "../_actions";
 
@@ -50,7 +50,7 @@ export default async function EditDishPage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ saved?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
   const { id: dishId } = await params;
 
   const sp = (await searchParams) ?? {};
@@ -61,9 +61,9 @@ export default async function EditDishPage({
     { data: tags, error: tErr },
     { data: allergens, error: aErr },
   ] = await Promise.all([
-    supabase.from("categories").select("id,name_it,name_en,position,is_active").order("position", { ascending: true }),
-    supabase.from("tags").select("id,label_it,label_en").order("label_it", { ascending: true }),
-    supabase.from("allergens").select("id,code,label_it,label_en").order("label_it", { ascending: true }),
+    db.from("categories").select("id,name_it,name_en,position,is_active").order("position", { ascending: true }),
+    db.from("tags").select("id,label_it,label_en").order("label_it", { ascending: true }),
+    db.from("allergens").select("id,code,label_it,label_en").order("label_it", { ascending: true }),
   ]);
 
   if (cErr) throw new Error(cErr.message);
@@ -74,7 +74,7 @@ export default async function EditDishPage({
   const tagList: TagRow[] = tags ?? [];
   const allergenList: AllergenRow[] = allergens ?? [];
 
-  const { data: dish, error } = await supabase
+  const { data: dish, error } = await db
     .from("dishes")
     .select("id,category_id,name_it,name_en,description_it,description_en,price_eur,quantity,position,is_available,is_daily_special,image_url")
     .eq("id", dishId)
@@ -96,8 +96,8 @@ export default async function EditDishPage({
   }
 
   const [{ data: dishTagRows }, { data: dishAllergenRows }] = await Promise.all([
-    supabase.from("dish_tags").select("tag_id").eq("dish_id", dishId).returns<DishTagRow[]>(),
-    supabase.from("dish_allergens").select("allergen_id").eq("dish_id", dishId).returns<DishAllergenRow[]>(),
+    db.from("dish_tags").select("tag_id").eq("dish_id", dishId).returns<DishTagRow[]>(),
+    db.from("dish_allergens").select("allergen_id").eq("dish_id", dishId).returns<DishAllergenRow[]>(),
   ]);
 
   const initial: DishInitial = {

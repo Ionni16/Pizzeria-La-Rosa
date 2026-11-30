@@ -1,5 +1,6 @@
-// lib/supabase/menu/getMenuData.ts
+// lib/menu/getMenuData.ts
 import { unstable_cache } from "next/cache";
+import { API_BASE, MENU_CACHE_TAG } from "@/lib/api/config";
 
 export type CategoryRow = {
   id: string;
@@ -65,8 +66,7 @@ type ApiMenu = { categories: ApiCategory[]; dishes: ApiDish[] };
 
 export const getMenuData = unstable_cache(
   async (): Promise<MenuData> => {
-    const baseUrl = process.env.PIZZERIA_API_URL || "https://api-pizzeria.lariosystems.it";
-    const url = `${baseUrl.replace(/\/$/, "")}/api/menu`;
+    const url = `${API_BASE}/api/menu`;
     const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error(`Menu API HTTP ${response.status}`);
     const json = (await response.json()) as ApiMenu;
@@ -95,5 +95,5 @@ export const getMenuData = unstable_cache(
     };
   },
   ["public-menu-hetzner-v2"],
-  { revalidate: 60 }
+  { revalidate: 60, tags: [MENU_CACHE_TAG] }
 );

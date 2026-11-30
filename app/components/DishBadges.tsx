@@ -1,6 +1,6 @@
 // app/components/DishBadges.tsx
 import * as React from "react";
-import type { AllergenRow, TagRow } from "@/lib/supabase/menu/getMenuData";
+import type { AllergenRow, TagRow } from "@/lib/menu/getMenuData";
 
 type Lang = "it" | "en";
 

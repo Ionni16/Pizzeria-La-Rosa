@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import TagForm from "../_components/TagForm";
 import { updateTagAction } from "../_actions";
 
@@ -12,13 +12,13 @@ export default async function EditTagPage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ saved?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
   const { id } = await params;
 
   const sp = (await searchParams) ?? {};
   const saved = sp.saved === "1";
 
-  const { data: tag, error } = await supabase
+  const { data: tag, error } = await db
     .from("tags")
     .select("id,label_it,label_en")
     .eq("id", id)

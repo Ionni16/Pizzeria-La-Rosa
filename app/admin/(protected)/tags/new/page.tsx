@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import TagForm from "../_components/TagForm";
 import { createTagAction } from "../_actions";
 

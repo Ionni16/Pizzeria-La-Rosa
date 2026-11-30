@@ -1,13 +1,13 @@
 // app/admin/login/page.tsx
 import { redirect } from "next/navigation";
-import { getOptionalAdmin } from "@/lib/supabase/auth";
+import { getOptionalAdmin } from "@/lib/api/auth";
 import LoginForm from "@/app/admin/login/LoginForm";
 
 
 export default async function AdminLoginPage() {
-  const { profile } = await getOptionalAdmin();
+  const admin = await getOptionalAdmin();
 
-  if (profile?.is_admin) {
+  if (admin) {
     redirect("/admin");
   }
 

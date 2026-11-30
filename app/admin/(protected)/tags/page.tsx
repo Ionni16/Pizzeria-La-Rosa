@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { revalidateMenu } from "@/lib/api/revalidate";
+import { requireAdmin } from "@/lib/api/auth";
 
 type TagRow = {
   id: string;
@@ -13,9 +14,9 @@ function toText(value: FormDataEntryValue | null) {
 }
 
 export default async function TagsAdminPage() {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("tags")
     .select("id,label_it,label_en")
     .order("label_it", { ascending: true });
@@ -33,23 +34,23 @@ export default async function TagsAdminPage() {
 
   async function createTag(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const label_it = toText(formData.get("label_it"));
     const label_en = toText(formData.get("label_en"));
     if (!label_it && !label_en) return;
 
-    const { error } = await supabase.from("tags").insert({ label_it, label_en });
+    const { error } = await db.from("tags").insert({ label_it, label_en });
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/tags");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   async function updateTag(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const id = String(formData.get("id") ?? "").trim();
     if (!id) return;
@@ -58,27 +59,27 @@ export default async function TagsAdminPage() {
     const label_en = toText(formData.get("label_en"));
     if (!label_it && !label_en) return;
 
-    const { error } = await supabase.from("tags").update({ label_it, label_en }).eq("id", id);
+    const { error } = await db.from("tags").update({ label_it, label_en }).eq("id", id);
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/tags");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   async function deleteTag(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const id = String(formData.get("id") ?? "").trim();
     if (!id) return;
 
-    const { error } = await supabase.from("tags").delete().eq("id", id);
+    const { error } = await db.from("tags").delete().eq("id", id);
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/tags");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   return (

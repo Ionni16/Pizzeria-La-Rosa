@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+const MAX_BYTES = 15 * 1024 * 1024;
+
 function getErrorMessage(err: unknown) {
   if (err instanceof Error) return err.message;
   if (typeof err === "string") return err;
@@ -41,17 +43,30 @@ export default function DishImageUploader({
   }, [initialUrl]);
 
   async function uploadFile(file: File) {
+    if (file.size > MAX_BYTES) {
+      alert("Foto troppo grande (massimo 15 MB).");
+      return;
+    }
     setBusy(true);
     try {
+      // 1) ticket di upload dal nostro server (sessione admin nel cookie)
+      const tRes = await fetch("/api/admin/upload-dish-image", { method: "POST" });
+      const tJson = (await tRes.json().catch(() => ({}))) as { ticket?: string; upload_url?: string; error?: string };
+      if (!tRes.ok || !tJson.ticket || !tJson.upload_url) {
+        throw new Error(tJson.error || "Sessione scaduta: rifai il login.");
+      }
+
+      // 2) upload diretto all'API (conversione WebP + miniatura lato server)
       const fd = new FormData();
       fd.append("file", file);
 
-      const res = await fetch("/api/admin/upload-dish-image", {
+      const res = await fetch(tJson.upload_url, {
         method: "POST",
+        headers: { Authorization: `Bearer ${tJson.ticket}` },
         body: fd,
       });
 
-      const json: unknown = await res.json();
+      const json: unknown = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         const msg =
@@ -110,7 +125,7 @@ export default function DishImageUploader({
           <input
             ref={fileRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
             className="hidden"
             onChange={onPickFile}
             disabled={busy}
@@ -192,7 +207,7 @@ export default function DishImageUploader({
             <div className="text-black/55">
               Trascina una foto qui oppure usa <span className="font-semibold text-black/70">Carica</span>.
             </div>
-            <div className="text-xs text-black/40">JPG/PNG/WEBP</div>
+            <div className="text-xs text-black/40">JPG/PNG/WEBP/HEIC · max 15 MB</div>
           </div>
         </div>
       )}

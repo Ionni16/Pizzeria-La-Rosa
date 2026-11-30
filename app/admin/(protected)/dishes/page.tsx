@@ -1,7 +1,7 @@
 // app/admin/(protected)/dishes/page.tsx
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 
 import CategorySelect from "./_components/CategorySelect";
 import SafeImg from "./_components/SafeImg";
@@ -41,10 +41,10 @@ export default async function AdminDishesListPage({
 }: {
   searchParams?: Promise<{ category?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
   const sp = (await searchParams) ?? {};
 
-  const { data: categories, error: cErr } = await supabase
+  const { data: categories, error: cErr } = await db
     .from("categories")
     .select("id,name_it,name_en,position,is_active")
     .order("position", { ascending: true })
@@ -69,7 +69,7 @@ export default async function AdminDishesListPage({
     redirect(`/admin/dishes?category=${firstCat.id}`);
   }
 
-  const { data: dishes, error: dErr } = await supabase
+  const { data: dishes, error: dErr } = await db
     .from("dishes")
     .select("id,category_id,name_it,name_en,price_eur,position,quantity,is_available,image_url")
     .eq("category_id", selectedCategoryId)

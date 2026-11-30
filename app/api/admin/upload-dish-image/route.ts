@@ -1,46 +1,22 @@
 // app/api/admin/upload-dish-image/route.ts
+// Restituisce un ticket di upload (10 minuti) per caricare la foto direttamente sull'API:
+// così le foto grandi (fino a 15 MB) non passano dal limite di dimensione delle funzioni Vercel.
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { DISH_BUCKET, safeFilename } from "@/lib/supabase/storage";
+import { getOptionalAdmin } from "@/lib/api/auth";
+import { API_BASE } from "@/lib/api/config";
 
-export async function POST(req: Request) {
-  const supabase = await createSupabaseServerClient();
+export async function POST() {
+  const admin = await getOptionalAdmin();
+  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  // auth
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id,is_admin")
-    .eq("id", u.user.id)
-    .single();
-
-  if (!profile?.is_admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  const form = await req.formData();
-  const file = form.get("file");
-
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Missing file" }, { status: 400 });
-  }
-
-  const bytes = await file.arrayBuffer();
-  const buffer = new Uint8Array(bytes);
-
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-  const base = safeFilename(file.name.replace(/\.[^.]+$/, "")) || "dish";
-  const stamp = Date.now();
-  const path = `${u.user.id}/${base}-${stamp}.${ext}`;
-
-  const { error: upErr } = await supabase.storage.from(DISH_BUCKET).upload(path, buffer, {
-    contentType: file.type || "image/jpeg",
-    upsert: true,
+  const res = await fetch(`${API_BASE}/api/admin/upload-ticket`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${admin.token}` },
+    cache: "no-store",
   });
-
-  if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
-
-  const { data: pub } = supabase.storage.from(DISH_BUCKET).getPublicUrl(path);
-
-  return NextResponse.json({ url: pub.publicUrl });
+  const json = (await res.json().catch(() => ({}))) as { ticket?: string; upload_url?: string; error?: string };
+  if (!res.ok || !json.ticket) {
+    return NextResponse.json({ error: json.error || "Upload non disponibile" }, { status: res.status || 500 });
+  }
+  return NextResponse.json({ ticket: json.ticket, upload_url: json.upload_url }, { headers: { "Cache-Control": "no-store" } });
 }

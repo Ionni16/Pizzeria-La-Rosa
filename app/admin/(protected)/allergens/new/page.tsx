@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import AllergenForm from "../_components/AllergenForm";
 import { createAllergenAction } from "../_actions";
 

@@ -1,5 +1,5 @@
 // app/admin/(protected)/dishes/new/page.tsx
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import DishForm, { DishInitial } from "../_components/DishForm";
 import { createDishAction } from "../_actions";
 
@@ -25,13 +25,13 @@ type AllergenRow = {
 };
 
 export default async function NewDishPage() {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
 
   const [{ data: categories, error: cErr }, { data: tags, error: tErr }, { data: allergens, error: aErr }] =
     await Promise.all([
-      supabase.from("categories").select("id,name_it,name_en,position,is_active").order("position", { ascending: true }),
-      supabase.from("tags").select("id,label_it,label_en").order("label_it", { ascending: true }),
-      supabase.from("allergens").select("id,code,label_it,label_en").order("label_it", { ascending: true }),
+      db.from("categories").select("id,name_it,name_en,position,is_active").order("position", { ascending: true }),
+      db.from("tags").select("id,label_it,label_en").order("label_it", { ascending: true }),
+      db.from("allergens").select("id,code,label_it,label_en").order("label_it", { ascending: true }),
     ]);
 
   if (cErr) throw new Error(cErr.message);

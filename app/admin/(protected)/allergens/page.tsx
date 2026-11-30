@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { revalidateMenu } from "@/lib/api/revalidate";
+import { requireAdmin } from "@/lib/api/auth";
 
 type AllergenRow = {
   id: string;
@@ -13,9 +14,9 @@ function toText(value: FormDataEntryValue | null) {
 }
 
 export default async function AllergensAdminPage() {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("allergens")
     .select("id,label_it,label_en")
     .order("label_it", { ascending: true });
@@ -35,23 +36,23 @@ export default async function AllergensAdminPage() {
 
   async function createAllergen(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const label_it = toText(formData.get("label_it"));
     const label_en = toText(formData.get("label_en"));
     if (!label_it && !label_en) return;
 
-    const { error } = await supabase.from("allergens").insert({ label_it, label_en });
+    const { error } = await db.from("allergens").insert({ label_it, label_en });
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/allergens");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   async function updateAllergen(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const id = String(formData.get("id") ?? "").trim();
     if (!id) return;
@@ -60,27 +61,27 @@ export default async function AllergensAdminPage() {
     const label_en = toText(formData.get("label_en"));
     if (!label_it && !label_en) return;
 
-    const { error } = await supabase.from("allergens").update({ label_it, label_en }).eq("id", id);
+    const { error } = await db.from("allergens").update({ label_it, label_en }).eq("id", id);
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/allergens");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   async function deleteAllergen(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const id = String(formData.get("id") ?? "").trim();
     if (!id) return;
 
-    const { error } = await supabase.from("allergens").delete().eq("id", id);
+    const { error } = await db.from("allergens").delete().eq("id", id);
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/allergens");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   return (

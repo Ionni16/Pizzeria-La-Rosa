@@ -6,7 +6,7 @@ import { UserCog } from "lucide-react";
 
 
 import MenuDishRow from "@/app/components/MenuDishRow";
-import { getMenuData, type DishRow, type CategoryRow } from "@/lib/supabase/menu/getMenuData";
+import { getMenuData, type DishRow, type CategoryRow } from "@/lib/menu/getMenuData";
 
 type Lang = "it" | "en";
 type Section = { id: string; title: string; items: DishRow[] };

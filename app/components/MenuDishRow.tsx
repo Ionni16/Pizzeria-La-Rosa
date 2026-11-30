@@ -1,7 +1,7 @@
 // app/components/MenuDishRow.tsx
 import * as React from "react";
 import DishImage from "@/app/components/DishImage";
-import type { DishRow, TagRow, AllergenRow } from "@/lib/supabase/menu/getMenuData";
+import type { DishRow, TagRow, AllergenRow } from "@/lib/menu/getMenuData";
 
 type Lang = "it" | "en";
 

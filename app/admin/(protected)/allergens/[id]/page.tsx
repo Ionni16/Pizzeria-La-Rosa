@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { requireAdmin } from "@/lib/api/auth";
 import AllergenForm from "../_components/AllergenForm";
 import { updateAllergenAction } from "../_actions";
 
@@ -12,13 +12,13 @@ export default async function EditAllergenPage({
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ saved?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
   const { id } = await params;
 
   const sp = (await searchParams) ?? {};
   const saved = sp.saved === "1";
 
-  const { data: allergen, error } = await supabase
+  const { data: allergen, error } = await db
     .from("allergens")
     .select("id,code,label_it,label_en")
     .eq("id", id)

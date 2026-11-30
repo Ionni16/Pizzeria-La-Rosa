@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/supabase/auth";
+import { revalidateMenu } from "@/lib/api/revalidate";
+import { requireAdmin } from "@/lib/api/auth";
 
 type CategoryRow = {
   id: string;
@@ -24,9 +25,9 @@ function toBoolFromCheckbox(value: FormDataEntryValue | null) {
 }
 
 export default async function CategoriesAdminPage() {
-  const { supabase } = await requireAdmin();
+  const { db } = await requireAdmin();
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("categories")
     .select("id,name_it,name_en,position,is_active")
     .order("position", { ascending: true })
@@ -45,7 +46,7 @@ export default async function CategoriesAdminPage() {
 
   async function createCategory(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const name_it = toText(formData.get("name_it"));
     const name_en = toText(formData.get("name_en"));
@@ -54,7 +55,7 @@ export default async function CategoriesAdminPage() {
 
     if (!name_it && !name_en) return;
 
-    const { error } = await supabase.from("categories").insert({
+    const { error } = await db.from("categories").insert({
       name_it,
       name_en,
       position,
@@ -65,12 +66,12 @@ export default async function CategoriesAdminPage() {
 
     revalidatePath("/admin/categories");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   async function updateCategory(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const id = String(formData.get("id") ?? "").trim();
     if (!id) return;
@@ -80,7 +81,7 @@ export default async function CategoriesAdminPage() {
     const position = toInt(formData.get("position"), 0);
     const is_active = toBoolFromCheckbox(formData.get("is_active"));
 
-    const { error } = await supabase
+    const { error } = await db
       .from("categories")
       .update({ name_it, name_en, position, is_active })
       .eq("id", id);
@@ -89,22 +90,22 @@ export default async function CategoriesAdminPage() {
 
     revalidatePath("/admin/categories");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   async function deleteCategory(formData: FormData) {
     "use server";
-    const { supabase } = await requireAdmin();
+    const { db } = await requireAdmin();
 
     const id = String(formData.get("id") ?? "").trim();
     if (!id) return;
 
-    const { error } = await supabase.from("categories").delete().eq("id", id);
+    const { error } = await db.from("categories").delete().eq("id", id);
     if (error) throw new Error(error.message);
 
     revalidatePath("/admin/categories");
     revalidatePath("/admin/dishes");
-    revalidatePath("/");
+    revalidateMenu();
   }
 
   return (
